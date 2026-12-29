@@ -120,7 +120,7 @@ def add_user(erp: Admin) -> dict:
 
 def add_orders(erp: Admin) -> None:
     for supplier in data.SUPPLIERS:
-        erp.create("Supplier", supplier_name=supplier, supplier_group="All Supplier Groups")
+        erp.create("Supplier", supplier_name=supplier, supplier_group="Local")
     for code, name in data.ITEMS.items():
         erp.create(
             "Item",
