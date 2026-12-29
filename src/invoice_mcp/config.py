@@ -2,7 +2,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from dotenv import load_dotenv
+from dotenv import find_dotenv, load_dotenv
 
 
 @dataclass(frozen=True)
@@ -17,9 +17,17 @@ class Config:
         return f"Config(erp_url={self.erp_url!r})"
 
 
-def state_dir() -> Path:
+def folder(variable: str, default: str) -> Path:
+    # Relative to .env, not the current folder: Claude and the person's terminal start elsewhere,
+    # and must still share one database.
     load_dotenv()
-    return Path(os.getenv("STATE_DIR", "state")).resolve()
+    env_file = find_dotenv()
+    base = Path(env_file).parent if env_file else Path.cwd()
+    return (base / os.getenv(variable, default)).resolve()
+
+
+def state_dir() -> Path:
+    return folder("STATE_DIR", "state")
 
 
 def load_config() -> Config:
@@ -33,6 +41,6 @@ def load_config() -> Config:
         erp_url=os.environ["ERPNEXT_URL"].rstrip("/"),
         api_key=os.environ["ERPNEXT_API_KEY"],
         api_secret=os.environ["ERPNEXT_API_SECRET"],
-        invoice_dir=Path(os.getenv("INVOICE_DIR", "invoices")).resolve(),
+        invoice_dir=folder("INVOICE_DIR", "invoices"),
         state_dir=state_dir(),
     )
