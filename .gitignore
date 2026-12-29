@@ -8,3 +8,6 @@ dist/
 # Secrets, approval keys and the local database
 .env
 state/
+
+# Downloaded by infra/start.sh
+infra/pwd.yml
