@@ -53,7 +53,7 @@ def build_server(get_service) -> MCPServer:
 
     @mcp.tool(annotations=READ)
     def list_new_invoices() -> list[str]:
-        """List invoice PDFs that don't have a draft in ERPNext yet."""
+        """List invoice PDFs this connector hasn't saved as a draft yet."""
         return run(lambda s: s.list_new())
 
     @mcp.tool(annotations=READ)
@@ -68,7 +68,8 @@ def build_server(get_service) -> MCPServer:
     @mcp.tool(annotations=READ)
     def check_invoice(invoice_id: str, fields: InvoiceFields) -> CheckReport:
         """Check an invoice against its PDF, its own maths and ERPNext. Copy the fields exactly as
-        printed, even when they look wrong."""
+        printed, even when they look wrong, but write numbers without thousands separators. If a
+        check fails, stop and tell the person which one and why."""
         check_id, results = run(lambda s: s.check(invoice_id, fields))
         return CheckReport(check_id=check_id, passed=all(c.passed for c in results), checks=results)
 
