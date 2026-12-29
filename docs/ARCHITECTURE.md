@@ -35,6 +35,7 @@ flowchart LR
 6. **Duplicates are stopped twice.** A lookup before proposing and saving, then a unique custom field in ERPNext (`custom_invoice_key`, from supplier + invoice number). The second also covers a crash or two saves at once. A custom field is configuration; ERPNext's code is not changed.
 7. **Drafts only, twice.** The client has no submit call and always sends `docstatus: 0`. The ERPNext user's role has no submit permission.
 8. **The log is a SQLite table that refuses updates and deletes**, and each row includes the hash of the row before it.
+9. **A stand-in for ERPNext's API runs the tests and the demo** (29 Dec 2026). Docker wasn't available on the dev laptop. It copies only the calls the connector makes, so it proves the connector's logic and not ERPNext's behaviour: the unique field and the role without submit still need a run on real ERPNext.
 
 ## Threat model (STRIDE)
 
