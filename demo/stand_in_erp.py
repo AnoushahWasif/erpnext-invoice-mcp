@@ -1,8 +1,14 @@
-"""A stand-in for ERPNext's HTTP API, with the same made-up data."""
+"""A small stand-in for the parts of ERPNext's HTTP API the connector uses. It is NOT ERPNext.
+
+It lets the tests and the demo run without Docker: uv run python -m demo.stand_in_erp
+Entries live in memory and are gone when it stops.
+"""
 
 import json
 import threading
 from decimal import Decimal
+from html import escape
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
 
 import httpx
@@ -86,3 +92,55 @@ class FakeErp(httpx.BaseTransport):
             self.crash_after_save = False
             raise httpx.ReadTimeout("connection lost")
         return httpx.Response(200, json={"data": saved})
+
+
+def page(erp: FakeErp) -> str:
+    rows = "".join(
+        f"<tr><td>{escape(i['name'])}<td>{escape(i['supplier'])}<td>{escape(i['bill_no'])}"
+        f"<td>{i['grand_total']:,.2f}<td>Draft"
+        for i in erp.invoices
+    )
+    return (
+        "<!doctype html><meta charset=utf-8><meta http-equiv=refresh content=2>"
+        "<title>Stand-in ERP</title><style>body{font:16px system-ui;margin:40px}"
+        "td,th{padding:8px 20px 8px 0;text-align:left;border-bottom:1px solid #ccc}</style>"
+        "<h1>Purchase invoices</h1><p>Stand-in for ERPNext, made-up data."
+        f"<table><tr><th>Entry<th>Supplier<th>Invoice<th>Total<th>Status{rows}</table>"
+    )
+
+
+def make_server(erp: FakeErp, port: int = 8080) -> ThreadingHTTPServer:
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path == "/":
+                return self._send(200, "text/html; charset=utf-8", page(erp).encode())
+            self._forward()
+
+        def do_POST(self):
+            self._forward()
+
+        def _forward(self):
+            body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            url = f"http://stand-in{self.path}"
+            try:
+                r = erp.handle_request(httpx.Request(self.command, url, content=body))
+            except (KeyError, ValueError):
+                r = httpx.Response(404, json={"exc_type": "DoesNotExistError"})
+            self._send(r.status_code, "application/json", r.content)
+
+        def _send(self, status: int, kind: str, body: bytes):
+            self.send_response(status)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_):
+            pass
+
+    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+
+
+if __name__ == "__main__":
+    print("Stand-in ERP on http://127.0.0.1:8080 (Ctrl+C stops it)")
+    make_server(FakeErp()).serve_forever()

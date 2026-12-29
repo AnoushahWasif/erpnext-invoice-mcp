@@ -2,13 +2,12 @@ import pytest
 
 from demo import data
 from demo.invoices import draw, printed_fields
+from demo.stand_in_erp import FakeErp
 from invoice_mcp import approval
 from invoice_mcp.erp import Erp
 from invoice_mcp.models import InvoiceFields
 from invoice_mcp.service import Service
 from invoice_mcp.store import Store, sha256
-
-from .fake_erp import FakeErp
 
 PASSPHRASE = "only for the tests"
 
