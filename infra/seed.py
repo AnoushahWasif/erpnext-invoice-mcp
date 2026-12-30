@@ -103,7 +103,8 @@ def add_settings(erp: Admin) -> None:
 def add_user(erp: Admin) -> dict:
     erp.create("Role", role_name=ROLE, desk_access=0)
     manager = "frappe.core.page.permission_manager.permission_manager"
-    for doctype in ("Supplier", "Purchase Order", "Purchase Invoice"):
+    # ERPNext reads the item and tax account as this user when it saves the draft
+    for doctype in ("Supplier", "Purchase Order", "Purchase Invoice", "Item", "Account"):
         erp.method(f"{manager}.add", parent=doctype, role=ROLE, permlevel=0)  # read only
     erp.method(
         f"{manager}.update",
