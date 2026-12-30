@@ -1,0 +1,23 @@
+name: Real ERPNext
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --frozen
+      - run: bash infra/start.sh
+      - run: uv run pytest -m live -v
+      - if: failure()
+        run: docker compose -p erpnext-demo -f infra/pwd.yml logs --tail 60 create-site backend

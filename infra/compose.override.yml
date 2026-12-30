@@ -1,0 +1,5 @@
+# Used on top of frappe_docker's pwd.yml. Its default publishes admin/admin to the whole network.
+services:
+  frontend:
+    ports: !override
+      - "127.0.0.1:8080:8080"

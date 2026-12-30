@@ -1,6 +1,7 @@
 """The only code that talks to ERPNext. It can look things up and create a draft, nothing else."""
 
 import json
+import re
 from urllib.parse import quote
 
 import httpx
@@ -74,7 +75,11 @@ class Erp:
 
 
 def _reason(r: httpx.Response) -> str:
+    """ERPNext puts the readable reason in a JSON list of JSON strings, with HTML in it."""
     try:
-        return str(r.json().get("exception") or r.json().get("exc_type") or "")[:300]
-    except (ValueError, AttributeError):
+        body = r.json()
+        texts = [json.loads(m)["message"] for m in json.loads(body.get("_server_messages", "[]"))]
+        reason = " ".join(texts) or body.get("exception") or body.get("exc_type") or ""
+    except (ValueError, KeyError, TypeError, AttributeError):
         return ""
+    return " ".join(re.sub(r"<[^>]*>", "", str(reason)).split())[:300]

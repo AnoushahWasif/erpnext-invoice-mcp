@@ -36,6 +36,7 @@ flowchart LR
 7. **Drafts only, twice.** The client has no submit call and always sends `docstatus: 0`. The ERPNext user's role has no submit permission.
 8. **The log is a SQLite table that refuses updates and deletes**, and each row includes the hash of the row before it.
 9. **A stand-in for ERPNext's API runs the tests and the demo** (29 Dec 2026). Docker wasn't available on the dev laptop. It copies only the calls the connector makes, so it proves the connector's logic and not ERPNext's behaviour: the unique field and the role without submit still need a run on real ERPNext.
+10. **Real ERPNext runs in GitHub Actions** (30 Dec 2026), from the official images at a pinned version. The connector's role can read suppliers, orders, invoices, items and accounts, and create invoices. Items and accounts were added after ERPNext refused to save without them; removing either breaks saving.
 
 ## Threat model (STRIDE)
 
