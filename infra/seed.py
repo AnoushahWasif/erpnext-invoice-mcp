@@ -50,6 +50,11 @@ class Admin:
             sys.exit(f"{doctype}: HTTP {r.status_code} {r.text[:1500]}")
         return r.json()["data"]
 
+    def submit(self, doctype: str, name: str) -> None:
+        r = self.http.put(f"/api/resource/{doctype}/{name}", json={"docstatus": 1})
+        if r.is_error:
+            sys.exit(f"submit {name}: HTTP {r.status_code} {r.text[:1500]}")
+
 
 def set_up_company(erp: Admin) -> None:
     year = date.today().year
@@ -158,10 +163,11 @@ def add_orders(erp: Admin) -> None:
                     "rate": data.TAX_RATE,
                 }
             ],
-            docstatus=1,
         )
         if order["name"] != number:
             sys.exit(f"expected {number}, ERPNext made {order['name']}: start from an empty site")
+        # In one step with the create, ERPNext would leave the status at Draft
+        erp.submit("Purchase Order", number)
     number, bill_no = data.ALREADY_ENTERED
     supplier, rows = data.ORDERS[number]
     erp.create(

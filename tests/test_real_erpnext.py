@@ -52,6 +52,7 @@ def live(config, admin, state, tmp_path):
 def process(service, state, name):
     check_id, results = service.check(name, InvoiceFields.model_validate(printed_fields(name)))
     failed = {c.name for c in results if not c.passed}
+    print([f"{c.name}: {c.detail}" for c in results if not c.passed])  # shown if a test fails
     if failed:
         with pytest.raises(Refused):
             service.propose(check_id)
