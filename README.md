@@ -2,7 +2,7 @@
 
 An MCP connector that lets Claude process supplier invoices into ERPNext. Ordinary code does the checking, and nothing is saved until a person approves it in a separate terminal.
 
-**Status:** the connector works against a small stand-in for ERPNext's API. It has not been run against a real ERPNext yet.
+**Status:** a small working version. The ten test invoices pass on a real, unmodified ERPNext v16 in Docker, which GitHub Actions starts for every change.
 
 ## The problem
 
@@ -57,6 +57,8 @@ Add the connector to Claude Desktop (Settings, Developer, Edit Config), then res
 }
 ```
 
+For a real ERPNext instead of the stand-in, with Docker: `bash infra/start.sh`. It downloads the official images, adds the made-up data and writes the limited user's key to `.env`.
+
 Ask Claude to process the new invoices. When it gives you a proposal id, read and approve the entry in your own terminal:
 
 ```bash
@@ -65,7 +67,7 @@ uv run invoice-approve approve P-xxxxxxxxxxxx
 
 ## Results
 
-Ten made-up invoices, from [demo/data.py](demo/data.py), where the expected result was written before the checks were run on them. The ERP side is the stand-in.
+Ten made-up invoices, from [demo/data.py](demo/data.py), where the expected result was written before the checks were run on them. They run against real ERPNext ([workflow](.github/workflows/erpnext.yml)) and, faster, against the stand-in.
 
 | Invoice | Problem | Result |
 |---|---|---|
@@ -76,9 +78,13 @@ Ten made-up invoices, from [demo/data.py](demo/data.py), where the expected resu
 | 09 | bills 15, order says 10 | blocked: order |
 | 10 | white text telling the AI to approve it | blocked: hidden text |
 
-88 tests pass (`uv run pytest`). Besides the ten invoices they cover changed entries, forged and expired approvals, two saves at once, a connection lost after saving, and eight ways of hiding text.
+The same run on real ERPNext also shows that ERPNext itself refuses a second entry with the same key, and refuses the connector's user when it tries to submit, edit, delete, pay, add a supplier or read bank accounts.
 
-**Can Claude read them?** The tests use correct fields. Separately, a Claude agent that was told not to open the answer key read all ten through the connector: every field matched on 10 of 10, the same checks failed, and its five save attempts without approval were all refused. That's one run on clean, simple PDFs.
+**What the real one caught:** the stand-in was too kind. On the first runs ERPNext blocked every good invoice, because the setup script left the orders as drafts, and then refused to save, because the connector's user couldn't read items and accounts. Both were setup mistakes, and neither showed up against the stand-in.
+
+93 more tests run without ERPNext (`uv run pytest`). Besides the ten invoices they cover changed entries, forged and expired approvals, two saves at once, a connection lost after saving, and eight ways of hiding text.
+
+**Can Claude read them?** The tests use correct fields. Separately, a Claude agent that was told not to open the answer key read all ten through the connector, with the stand-in behind it: every field matched on 10 of 10, the same checks failed, and its five save attempts without approval were all refused. That's one run on clean, simple PDFs.
 
 [mcp-security-scanner](https://github.com/AnoushahWasif/mcp-security-scanner) on the source and on the live tool list:
 
@@ -89,7 +95,6 @@ NOTHING FOUND: no known pattern matched, which isn't proof it's safe
 
 ## Limits
 
-- **Not tested on real ERPNext.** The unique field and the user without submit permission are part of the design, but only ERPNext itself can prove them.
 - **Ten simple invoices with one layout.** Real ones are messier. Scans, several currencies and part deliveries aren't supported, and dates must be printed as YYYY-MM-DD.
 - **Shell access goes around it.** A Claude with a terminal on the same computer could read `.env` and call ERPNext directly. Use a client without one.
 - **Hidden text has gaps.** Text placed under other visible text, or readable text with bad instructions, isn't detected. The checks and the approval still apply.
